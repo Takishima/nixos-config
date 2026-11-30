@@ -113,6 +113,7 @@ them as `default`. A module brings everything it needs: no other imports, no
 | `overlays.homebridge` | The Homebridge plugins `homebridge-miot` and `homebridge-synology`, for `my.homebridge.plugins`, and `homebridge-password-hash` |
 | `overlays.ncro` | `ncro`, built against your nixpkgs |
 | `overlays.claude-code` | `claude-code` from llm-agents.nix, replacing nixpkgs' |
+| `overlays.hadolint` | `hadolint`, which nixpkgs' GHC 9.12 does not build |
 | `overlays.default` | All of the above |
 
 - Users are the NixOS and home-manager options, `users.users.<name>` and
