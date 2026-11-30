@@ -19,6 +19,19 @@ let
       });
     };
 
+    hadolint =
+      final: prev:
+      let
+        inherit (final.haskell.lib.compose) doJailbreak;
+      in
+      {
+        # spdx and language-docker refuse the Cabal-syntax and time that GHC 9.12 ships.
+        hadolint = prev.hadolint.override (old: {
+          spdx = doJailbreak old.spdx;
+          language-docker = doJailbreak old.language-docker;
+        });
+      };
+
     # The llm-agents.nix build instead of nixpkgs'.
     claude-code = final: _prev: {
       inherit (inputs.nix-ai-tools.packages.${final.stdenv.hostPlatform.system}) claude-code;
