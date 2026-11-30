@@ -51,10 +51,13 @@ let
   provision = provisionFor ./fixtures/secrets.yaml;
   forAnotherKey = pkgs.writeText "secrets.yaml" "recipient: age1someoneelse";
 
+  key = "private_key?ssh-format=openssh";
   op = pkgs.writeShellScriptBin "op" ''
-    case $2 in
-      "op://vault/host/private_key?ssh-format=openssh") cat ${sshKeys.snakeOilEd25519PrivateKey} ;;
-      *) exit 1 ;;
+    case $* in
+      "read op://vault/host/${key}") cat ${sshKeys.snakeOilEd25519PrivateKey} ;;
+      "account list --format=json") echo '[{"account_uuid": "DEFAULT"}, {"account_uuid": "OTHER"}]' ;;
+      "read --account OTHER op://other-vault/host/${key}") cat ${sshKeys.snakeOilEd25519PrivateKey} ;;
+      *) echo "op $*: not found" >&2; exit 1 ;;
     esac
   '';
 in
@@ -77,13 +80,20 @@ in
         machine.fail("${provision} /dev/vdb op://vault/host")
         machine.fail("blkid /dev/vdb")
 
-    with subtest("an item without a key is refused"):
-        machine.fail("${provision} --fixed-disk /dev/vdb op://vault/nope")
+    with subtest("an item in no account is refused, with what the 1Password CLI said"):
+        status, out = machine.execute("${provision} --fixed-disk /dev/vdb op://vault/nope 2>&1")
+        assert status != 0 and "--account OTHER op://vault/nope" in out, out
         machine.fail("blkid /dev/vdb")
+
+    with subtest("an item in an account that is not the default is found"):
+        machine.succeed("${provision} --fixed-disk /dev/vdb op://other-vault/host")
+        machine.succeed("mkdir /mnt && mount /dev/vdb2 /mnt")
+        machine.succeed("cmp /mnt/etc/ssh/ssh_host_ed25519_key ${sshKeys.snakeOilEd25519PrivateKey}")
+        machine.succeed("umount /mnt")
 
     with subtest("the card gets the image and the key"):
         machine.succeed("${provision} --fixed-disk /dev/vdb op://vault/host")
-        machine.succeed("mkdir /mnt && mount /dev/vdb2 /mnt")
+        machine.succeed("mount /dev/vdb2 /mnt")
         machine.succeed(
             "test -f /mnt/from-the-image",
             "cmp /mnt/etc/ssh/ssh_host_ed25519_key ${sshKeys.snakeOilEd25519PrivateKey}",

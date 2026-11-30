@@ -82,6 +82,9 @@ The command asks for sudo. It refuses a card that is mounted or not removable,
 and a key the secrets are not encrypted for. Then it asks you to type the
 device name.
 
+If the 1Password CLI is signed in to several accounts, the command looks for
+the item in each of them, the default one first.
+
 Never put the private key in the configuration or in the image build. It would
 land in the Nix store, readable by every user and pushed to the cache.
 

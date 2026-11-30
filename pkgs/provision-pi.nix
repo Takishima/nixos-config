@@ -7,6 +7,7 @@
   e2fsprogs,
   gnugrep,
   gnused,
+  jq,
   openssh,
   parted,
   ssh-to-age,
@@ -27,6 +28,7 @@ writeShellApplication {
     e2fsprogs
     gnugrep
     gnused
+    jq
     openssh
     parted
     ssh-to-age
@@ -44,7 +46,8 @@ writeShellApplication {
       --yes             do not ask to type the card's name
       --fixed-disk      write to a disk that is not removable
 
-    Everything on the card is erased. Needs the 1Password CLI, signed in.
+    Everything on the card is erased. Needs the 1Password CLI, signed in. The
+    item may be in any of the accounts it is signed in to.
     EOF
     }
 
@@ -101,8 +104,20 @@ writeShellApplication {
     }
     trap cleanup EXIT
 
-    op read "$item/private_key?ssh-format=openssh" >"$work/key" ||
-      die "cannot read the private key of $item"
+    read_key() {
+      op read "$@" "$item/private_key?ssh-format=openssh" >"$work/key" 2>>"$work/op-errors"
+    }
+    read_key_from_another_account() {
+      local account
+      while read -r account <&3; do
+        if read_key --account "$account"; then return; fi
+      done 3< <(op account list --format=json 2>>"$work/op-errors" | jq -r '.[].account_uuid')
+      return 1
+    }
+    if ! read_key && ! read_key_from_another_account; then
+      cat "$work/op-errors" >&2
+      die "cannot read the private key of $item in any 1Password account"
+    fi
     ssh-keygen -y -f "$work/key" >"$work/key.pub" || die "$item does not hold an SSH private key"
     grep -q '^ssh-ed25519 ' "$work/key.pub" || die "the key of $item is not an Ed25519 key"
     ${lib.optionalString (secrets != null) ''
