@@ -5,6 +5,7 @@
     inputs.self.nixosModules.default
     inputs.self.nixosModules.raspberry-pi-4
     ../../home/damien/server-account.nix
+    ../home-printer.nix
   ];
 
   networking.hostName = "rpizh";
@@ -21,6 +22,11 @@
     hardened.neverBan = [ "10.*" ];
 
     argonOne.enable = true;
+
+    printing.shareWith = [
+      "@LOCAL"
+      "10.2.2.0/24"
+    ];
 
     homebridge = {
       enable = true;

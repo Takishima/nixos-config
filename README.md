@@ -40,7 +40,7 @@ A feature with a system part and a home part uses one option name for both
 | `my.nix.nixbuild` | nixbuild.net as remote builder |
 | `my.desktop.niri` | niri, greetd, polkit agent, fonts |
 | `my.audio`, `my.bluetooth`, `my.logitech` | PipeWire, BlueZ, Solaar |
-| `my.printing` | CUPS, and the print queues in `my.printing.printers` |
+| `my.printing` | CUPS, and the print queues in `my.printing.printers`. `shareWith` offers them to the networks it names as AirPrint printers |
 | `my.fanControl` | CoolerControl, and the out-of-tree `it87` sensor driver |
 | `my.smartcard` | PC/SC for the ACR1252 reader, YubiKey tools |
 | `my.sshServer` | OpenSSH, key-only |
