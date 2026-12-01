@@ -9,6 +9,7 @@
     ./disko.nix
     ./hardware-configuration.nix
     ./wifi.nix
+    ../home-printer.nix
     common-cpu-amd
     common-cpu-amd-pstate
     common-gpu-amd
@@ -71,16 +72,6 @@
     desktop.niri.enable = true;
     audio.enable = true;
     bluetooth.enable = true;
-    printing = {
-      enable = true;
-      default = "Samsung-M283x";
-      printers.Samsung-M283x = {
-        description = "Samsung M283x";
-        uri = "socket://10.3.3.11:9100";
-        model = "pxlmono.ppd";
-        options.PageSize = "A4";
-      };
-    };
     onePassword = {
       enable = true;
       users = [ "damien" ];
