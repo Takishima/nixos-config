@@ -25,6 +25,9 @@ let
     "ip saddr ${peer.address} accept\n"
     + lib.optionalString hasIPv6 "ip6 saddr ${address6 peer.address} accept\n"
   ) (lib.filter (peer: peer.localNetwork) (lib.attrValues peers));
+  jumpForOnLinkIPv6 = lib.optionalString cfg.localNetworkHasPublicIPv6 ''
+    iifname "wg0" meta nfproto ipv6 rt ip6 nexthop != fe80::/10 jump local-network
+  '';
   withoutPsk = lib.filter (name: !has (psk name)) (lib.attrNames peers);
 
   nameEachKey = pkgs.writeText "wg-peers.sed" (
@@ -92,6 +95,13 @@ in
         the server's own address, if the server has one.
       '';
     };
+
+    localNetworkHasPublicIPv6 = lib.mkEnableOption ''
+      counting every IPv6 address the server reaches without its router as
+      the local network, for a local network with public IPv6 addresses.
+      It needs a default route through a link-local address, as a router
+      advertisement gives. The router has to keep the server out of the
+      networks behind it'';
 
     peers = lib.mkOption {
       type = lib.types.attrsOf (
@@ -230,6 +240,7 @@ in
                   iifname "wg0" oifname "wg0" drop comment "VPN clients do not reach one another"
                   iifname "wg0" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } jump local-network
                   iifname "wg0" ip6 daddr fc00::/7 jump local-network
+                  ${jumpForOnLinkIPv6}
                 }
                 chain local-network {
                   ${acceptLocalClients}

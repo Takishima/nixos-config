@@ -41,6 +41,7 @@
       port = 1194;
       subnet = "10.117.17.0/24";
       subnet6 = "fdd8:fae8:49e::/64";
+      localNetworkHasPublicIPv6 = true;
     };
   };
 

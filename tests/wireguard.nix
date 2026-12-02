@@ -50,7 +50,7 @@ let
     PublicKey = ${keys.peer0.publicKey}
     PresharedKey = ${keys.presharedKey}
     Endpoint = server:51820
-    AllowedIPs = 10.6.0.0/24, fd00:6::/64, 192.168.2.0/24
+    AllowedIPs = 10.6.0.0/24, fd00:6::/64, 192.168.2.0/24, 2001:db8:abcd::/64
   '';
 in
 {
@@ -86,6 +86,7 @@ in
             enable = true;
             subnet = "10.6.0.0/24";
             subnet6 = "fd00:6::/64";
+            localNetworkHasPublicIPv6 = true;
             dns = [ "10.6.0.1" ];
             allowedIPs = [ "10.6.0.0/24" ];
             peers = lib.mkMerge [
@@ -120,6 +121,8 @@ in
     let
       homeAddress = nodes.home.networking.primaryIPAddress;
       internetAddress = "203.0.113.1";
+      homeAddress6 = "2001:db8:abcd::2";
+      internetAddress6 = "2001:db8:ffff::1";
       serverAtHome = (lib.head nodes.server.networking.interfaces.eth2.ipv4.addresses).address;
     in
     assert lib.assertMsg (
@@ -171,7 +174,8 @@ in
 
       with subtest("clients do not reach one another"):
           tablet.succeed("umask 077 && wg genkey > /root/key")
-          server.succeed(f"wg set wg0 peer {tablet.succeed('wg pubkey < /root/key').strip()} allowed-ips 10.6.0.9/32")
+          tablet_key = tablet.succeed("wg pubkey < /root/key").strip()
+          server.succeed(f"wg set wg0 peer {tablet_key} allowed-ips 10.6.0.9/32")
           tablet.succeed(
               "ip link add wg0 type wireguard",
               "wg set wg0 private-key /root/key peer ${keys.peer0.publicKey}"
@@ -190,6 +194,25 @@ in
           server.succeed("ip route add ${internetAddress} via ${homeAddress}")
           tablet.succeed("ping -c 1 -W 5 ${internetAddress}")
           tablet.fail("ping -c 1 -W 2 ${homeAddress}")
+
+      with subtest("a public IPv6 address of the home network is the home network, one behind the router is the internet"):
+          server.succeed("ip address add 2001:db8:abcd::1/64 dev eth2 nodad")
+          home.succeed(
+              "ip address add ${homeAddress6}/64 dev eth1 nodad",
+              "ip address add fe80::2/64 dev eth1 nodad",
+              "ip address add ${internetAddress6}/128 dev lo nodad",
+          )
+          server.succeed("ip route add ${internetAddress6} via fe80::2 dev eth2")
+          client.succeed("ping -c 1 -W 5 ${homeAddress6}")
+
+          server.succeed(f"wg set wg0 peer {tablet_key} allowed-ips 10.6.0.9/32,fd00:6::9/128")
+          tablet.succeed(
+              "wg set wg0 peer ${keys.peer0.publicKey} allowed-ips 10.6.0.0/24,2001:db8::/32",
+              "ip address add fd00:6::9/64 dev wg0 nodad",
+              "ip route add 2001:db8::/32 dev wg0",
+          )
+          tablet.succeed("ping -c 1 -W 5 ${internetAddress6}")
+          tablet.fail("ping -c 1 -W 2 ${homeAddress6}")
 
       key = "SOPS_AGE_KEY=$(ssh-to-age -private-key -i ${sshKeys.snakeOilEd25519PrivateKey})"
 
