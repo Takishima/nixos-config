@@ -58,12 +58,9 @@ in
       };
     };
 
-    home = {
-      packages = [ pkgs.emacs-lsp-booster ];
-      sessionVariables = {
-        EDITOR = "emacsclient -t -a ''";
-        VISUAL = "emacsclient -c -a ''";
-      };
+    home.sessionVariables = {
+      EDITOR = "emacsclient -t -a ''";
+      VISUAL = "emacsclient -c -a ''";
     };
 
     systemd.user.services.emacs = lib.mkIf cfg.daemon.enable {
