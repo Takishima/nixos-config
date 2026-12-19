@@ -77,6 +77,10 @@
       users = [ "damien" ];
     };
     sshServer.enable = true;
+    calendar = {
+      enable = true;
+      user = "damien";
+    };
     fonts.packages = with pkgs; [
       eb-garamond
       inconsolata

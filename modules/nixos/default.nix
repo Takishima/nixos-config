@@ -5,6 +5,7 @@
     ./auto-rollback.nix
     ./auto-upgrade.nix
     ./bluetooth.nix
+    ./calendar.nix
     ./desktop-niri.nix
     ./duckdns.nix
     ./fan-control.nix

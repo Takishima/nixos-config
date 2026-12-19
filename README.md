@@ -40,6 +40,7 @@ A feature with a system part and a home part uses one option name for both
 | `my.nix.nixbuild` | nixbuild.net as remote builder |
 | `my.desktop.niri` | niri, greetd, polkit agent, fonts |
 | `my.audio`, `my.bluetooth`, `my.logitech` | PipeWire, BlueZ, Solaar |
+| `my.calendar` | The address of an ICS calendar feed, from sops, readable by one user |
 | `my.printing` | CUPS, and the print queues in `my.printing.printers`. `shareWith` offers them to the networks it names as AirPrint printers |
 | `my.fanControl` | CoolerControl, and the out-of-tree `it87` sensor driver |
 | `my.smartcard` | PC/SC for the ACR1252 reader, YubiKey tools |
@@ -65,6 +66,7 @@ A feature with a system part and a home part uses one option name for both
 | `my.emacs` | Emacs from `github:takishima/emacs-config`, as a daemon |
 | `my.development` | Tools by category: `core`, `nix`, `languages`, `cloud` |
 | `my.claudeCode`, `my.aiSkills` | Claude Code and its skills |
+| `my.calendar` | The feed of the system's `my.calendar`, synced by vdirsyncer, shown in khal and Noctalia; `next-meeting` on Mod+M |
 | `my.spelling` | aspell and hunspell dictionaries |
 | `my.cloudSync` | OneDrive with its accounts, Synology Drive, rclone |
 | `my.desktop.niri`, `my.desktop.noctalia` | Session, key bindings, bar and lock screen |
@@ -165,6 +167,7 @@ The system builds without the file. Each key turns its feature on:
 | `duckdns/token`, `duckdns/domains` | DuckDNS account token; its names, one per line | No DuckDNS updates |
 | `homebridge/password_hash` | Password of `admin`, the only user of Homebridge's web interface, hashed by `nix run .#homebridge-password-hash` | Whoever opens the web interface first sets the administrator |
 | `homebridge/pin` | Code to pair Homebridge's bridge with in Apple Home, as `NNN-NN-NNN` | Homebridge's public code, `031-45-154` |
+| `calendar/ics_url` | Address of the ICS feed `my.calendar` subscribes to | No calendar |
 | `healthchecks/url` | Ping URL of the host's healthchecks.io check | Nothing is reported |
 | `wireguard/private_key` | The VPN server's private key | The VPN is not started |
 | `wireguard/psk/<client>` | Preshared key of the client `<client>` | The host does not build while that client is enabled |

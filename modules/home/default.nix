@@ -1,6 +1,7 @@
 {
   imports = [
     ./ai-skills.nix
+    ./calendar.nix
     ./claude-code.nix
     ./cloud-sync.nix
     ./development.nix
