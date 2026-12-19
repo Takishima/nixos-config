@@ -15,7 +15,6 @@
   checkPassword,
   fixtureSecrets,
   lib,
-  pkgs,
   ...
 }:
 let

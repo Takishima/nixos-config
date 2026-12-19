@@ -192,6 +192,14 @@
                   statix check ${self}
                   touch $out
                 '';
+            nixf-diagnose =
+              pkgsFor.${system}.runCommand "nixf-diagnose"
+                { nativeBuildInputs = [ pkgsFor.${system}.nixf-diagnose ]; }
+                ''
+                  shopt -s globstar
+                  nixf-diagnose ${self}/**/*.nix
+                  touch $out
+                '';
           }
           // import ./tests {
             inherit self nixpkgs;
