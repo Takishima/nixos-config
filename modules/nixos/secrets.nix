@@ -79,6 +79,13 @@ in
       gnupg.sshKeyPaths = [ ];
     };
 
+    # nixos-install switches in a chroot, before the host key is in place.
+    system.preSwitchChecks.sopsDecrypt = lib.mkIf (config.sops.secrets != { }) ''
+      [ -e /run/booted-system ] || exit 0
+      export NIXOS_ACTION=dry-activate
+      ${config.system.activationScripts.setupSecrets.text}
+    '';
+
     environment.systemPackages = [
       pkgs.sops
       pkgs.ssh-to-age

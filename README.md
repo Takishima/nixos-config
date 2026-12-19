@@ -33,7 +33,7 @@ A feature with a system part and a home part uses one option name for both
 | System (`modules/nixos`) | |
 | --- | --- |
 | `users` | Passwords of the `users.users` from sops, home-manager setup |
-| `my.secrets` | sops-nix, decrypting with an SSH key; the file is `secrets/<hostname>.yaml` |
+| `my.secrets` | sops-nix, decrypting with an SSH key; the file is `secrets/<hostname>.yaml`. A switch stops before activation when a secret does not decrypt |
 | `my.locale` | Time zone, locales, keyboard layout |
 | `my.nix.workstation` | Nix settings sized for a machine one develops on |
 | `my.nix.cacheProxy` | ncro in front of cache.nixos.org and the cachix caches |

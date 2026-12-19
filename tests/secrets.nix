@@ -94,5 +94,14 @@ in
               """sops-host decrypt --extract '["wifi"]["home"]' ${fixtureSecrets.file}"""
           ).strip()
           assert out == "${wifiPassword}", out
+
+      with subtest("a switch stops before activation when a secret does not decrypt"):
+          check = "${nodes.machine.system.preSwitchChecksScript} /run/current-system switch"
+          machine.succeed(check)
+          key = "${nodes.machine.my.secrets.sshKeyPath}"
+          machine.succeed(f"mount --bind /dev/null {key}")
+          status, out = machine.execute(f"{check} 2>&1")
+          machine.succeed(f"umount {key}")
+          assert status != 0 and "sopsDecrypt" in out, out
     '';
 }
