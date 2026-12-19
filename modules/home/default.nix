@@ -8,6 +8,7 @@
     ./development.nix
     ./emacs.nix
     ./git.nix
+    ./hunk.nix
     ./niri.nix
     ./noctalia.nix
     ./onepassword.nix

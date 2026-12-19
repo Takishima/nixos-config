@@ -66,6 +66,7 @@ A feature with a system part and a home part uses one option name for both
 | `my.emacs` | Emacs from `github:takishima/emacs-config`, as a daemon |
 | `my.development` | Tools by category: `core`, `nix`, `languages`, `cloud` |
 | `my.claudeCode`, `my.aiSkills` | Claude Code and its skills |
+| `my.hunk` | Hunk, a diff viewer agents drive: `git hdiff`, `git hshow`, Claude Code's hunk-review skill, and agent-deck's Alt+H |
 | `my.agentDeck` | agent-deck, its settings and session groups, and the Claude Code hooks it reads |
 | `my.calendar` | The feed of the system's `my.calendar`, synced by vdirsyncer, shown in khal and Noctalia; `next-meeting` on Mod+M |
 | `my.spelling` | aspell and hunspell dictionaries |
@@ -107,7 +108,7 @@ them as `default`. A module brings everything it needs: no other imports, no
 | `packages.<system>.wireguard-<host>` | Manages the clients of a host with `my.wireguard` |
 | `packages.<system>.provision-<host>` | Writes a Pi's SD card, with its host key |
 | `packages.aarch64-linux.<host>-sd-image` | A Pi's SD image |
-| `packages.<system>.sops-host`, `packages.<system>.ncro`, `packages.<system>.homebridge-miot`, `packages.<system>.homebridge-synology`, `packages.<system>.agent-deck`, `packages.<system>.iets` | The packages of the overlays below |
+| `packages.<system>.sops-host`, `packages.<system>.ncro`, `packages.<system>.homebridge-miot`, `packages.<system>.homebridge-synology`, `packages.<system>.agent-deck`, `packages.<system>.hunk`, `packages.<system>.iets` | The packages of the overlays below |
 | `packages.<system>.homebridge-password-hash` | Hashes a password for `homebridge/password_hash` |
 | `checks.<system>.toplevel-<host>` | Builds a host's system, under the host's own `<system>` |
 | `checks.x86_64-linux.formatting`, `checks.x86_64-linux.statix`, `checks.x86_64-linux.nixf-diagnose` | `nix fmt` changes nothing; statix and nixf-diagnose find nothing |
@@ -117,6 +118,7 @@ them as `default`. A module brings everything it needs: no other imports, no
 | `overlays.ncro` | `ncro`, built against your nixpkgs |
 | `overlays.claude-code` | `claude-code` from llm-agents.nix, replacing nixpkgs' |
 | `overlays.agent-deck` | `agent-deck` from llm-agents.nix, with an `open_command_here` hotkey (Alt+H) that runs `[ui] split_command` in a split, and worktrees that leave LFS files as pointers until `git lfs pull` |
+| `overlays.hunk` | `hunk` from llm-agents.nix, which ships the hunk-review skill |
 | `overlays.iets` | `iets`, numtide's Nix client written in Rust |
 | `overlays.hadolint` | `hadolint`, which nixpkgs' GHC 9.12 does not build |
 | `overlays.default` | All of the above |
