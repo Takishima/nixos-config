@@ -36,6 +36,10 @@ let
     claude-code = final: _prev: {
       inherit (inputs.nix-ai-tools.packages.${final.stdenv.hostPlatform.system}) claude-code;
     };
+
+    iets = final: _prev: {
+      iets = inputs.iets.packages.${final.stdenv.hostPlatform.system}.default;
+    };
   };
 in
 overlays

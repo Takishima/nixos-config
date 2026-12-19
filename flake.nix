@@ -53,6 +53,9 @@
     # Not following nixpkgs: it tracks upstream releases daily.
     nix-ai-tools.url = "github:numtide/llm-agents.nix";
 
+    # Not following nixpkgs: it pins its own Rust toolchain through crane.
+    iets.url = "github:numtide/iets";
+
   };
 
   outputs =
@@ -147,6 +150,7 @@
           inherit (pkgsFor.${system})
             sops-host
             ncro
+            iets
             homebridge-miot
             homebridge-password-hash
             homebridge-synology
