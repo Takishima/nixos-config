@@ -37,6 +37,10 @@ let
       inherit (inputs.nix-ai-tools.packages.${final.stdenv.hostPlatform.system}) claude-code;
     };
 
+    agent-deck = final: _prev: {
+      inherit (inputs.nix-ai-tools.packages.${final.stdenv.hostPlatform.system}) agent-deck;
+    };
+
     iets = final: _prev: {
       iets = inputs.iets.packages.${final.stdenv.hostPlatform.system}.default;
     };

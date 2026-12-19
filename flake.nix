@@ -150,6 +150,7 @@
           inherit (pkgsFor.${system})
             sops-host
             ncro
+            agent-deck
             iets
             homebridge-miot
             homebridge-password-hash
