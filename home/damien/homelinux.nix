@@ -36,7 +36,10 @@ in
     git.signingKey = keys.github;
     ssh.publicKeys = keys;
 
-    emacs.checkout = "${config.home.homeDirectory}/code/emacs/emacs-config";
+    emacs = {
+      checkout = "${config.home.homeDirectory}/code/emacs/emacs-config";
+      grammar = true;
+    };
 
     development = {
       core = true;
