@@ -4,7 +4,6 @@
   self,
   checkPassword,
   sshKeys,
-  pkgs,
   ...
 }:
 {
