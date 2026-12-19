@@ -151,6 +151,7 @@
             sops-host
             ncro
             agent-deck
+            hunk
             iets
             homebridge-miot
             homebridge-password-hash

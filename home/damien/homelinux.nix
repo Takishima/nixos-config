@@ -31,6 +31,7 @@ in
 
   my = {
     terminal.enable = true;
+    hunk.enable = true;
 
     git.signingKey = keys.github;
     ssh.publicKeys = keys;
