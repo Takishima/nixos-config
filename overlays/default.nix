@@ -38,7 +38,14 @@ let
     };
 
     agent-deck = final: _prev: {
-      inherit (inputs.nix-ai-tools.packages.${final.stdenv.hostPlatform.system}) agent-deck;
+      agent-deck =
+        inputs.nix-ai-tools.packages.${final.stdenv.hostPlatform.system}.agent-deck.overrideAttrs
+          (old: {
+            patches = old.patches or [ ] ++ [
+              ./agent-deck/open-command-here.patch
+              ./agent-deck/worktree-skip-lfs-smudge.patch
+            ];
+          });
     };
 
     iets = final: _prev: {

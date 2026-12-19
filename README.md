@@ -116,7 +116,7 @@ them as `default`. A module brings everything it needs: no other imports, no
 | `overlays.homebridge` | The Homebridge plugins `homebridge-miot` and `homebridge-synology`, for `my.homebridge.plugins`, and `homebridge-password-hash` |
 | `overlays.ncro` | `ncro`, built against your nixpkgs |
 | `overlays.claude-code` | `claude-code` from llm-agents.nix, replacing nixpkgs' |
-| `overlays.agent-deck` | `agent-deck` from llm-agents.nix |
+| `overlays.agent-deck` | `agent-deck` from llm-agents.nix, with an `open_command_here` hotkey (Alt+H) that runs `[ui] split_command` in a split, and worktrees that leave LFS files as pointers until `git lfs pull` |
 | `overlays.iets` | `iets`, numtide's Nix client written in Rust |
 | `overlays.hadolint` | `hadolint`, which nixpkgs' GHC 9.12 does not build |
 | `overlays.default` | All of the above |
