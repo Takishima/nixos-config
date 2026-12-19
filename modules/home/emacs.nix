@@ -31,7 +31,7 @@ in
       '';
     };
 
-    tex = lib.mkEnableOption "TeX Live, texlab and ltex-ls for AUCTeX";
+    tex = lib.mkEnableOption "TeX Live and texlab for AUCTeX, and ltex-ls-plus for grammar checking";
 
     daemon = {
       enable = lib.mkEnableOption "the Emacs daemon as a user service" // {
