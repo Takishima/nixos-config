@@ -32,11 +32,11 @@
     "claude-code-ide": {
       "flake": false,
       "locked": {
-        "lastModified": 1789402899,
-        "narHash": "sha256-u+87PjLh0Mc7C8nvDG758rdgpmjED8G/hO+FE1tj7DU=",
+        "lastModified": 1795194206,
+        "narHash": "sha256-Rp5AeVdI+oV5FFDAaGk9a3WUX1PU4TlfGRtBv7kHaTw=",
         "owner": "manzaltu",
         "repo": "claude-code-ide.el",
-        "rev": "50a3d55262805d7207889ed429ff30da96fbf68b",
+        "rev": "3e742ae7da47ef61091cc45d0f9e11172c376431",
         "type": "github"
       },
       "original": {
@@ -109,11 +109,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797245502,
-        "narHash": "sha256-DSs+F9EmHjsN0v9UQIR+amMGyMTi2ZET9YbVYxVvAW0=",
+        "lastModified": 1797707943,
+        "narHash": "sha256-eeeyIbkWXqydudZsnYwp/L1BcqwZo16twQRt5EZcGoE=",
         "owner": "takishima",
         "repo": "emacs-config",
-        "rev": "3c18fcd221c461d072237d84cb50da107fce462e",
+        "rev": "7a5518787504f8ce9cb052be1dbb0b4806236cff",
         "type": "github"
       },
       "original": {
@@ -125,11 +125,11 @@
     "emacs-overlay": {
       "flake": false,
       "locked": {
-        "lastModified": 1790569471,
-        "narHash": "sha256-ULxSgKOxxe25pebca1eQRQCbDFvxLLCbJADiP+7Nt+o=",
+        "lastModified": 1797485943,
+        "narHash": "sha256-K6jjS3iW5mQvwRgTpnJEBaMXCqZaXX11etV1QOj7Ar8=",
         "owner": "nix-community",
         "repo": "emacs-overlay",
-        "rev": "22e6838a66394265b58bcb469bc726e1e516fae0",
+        "rev": "e4389dfb9648c41080e519c3cc49a7d0cc928497",
         "type": "github"
       },
       "original": {
