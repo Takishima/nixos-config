@@ -90,7 +90,6 @@ in
         (python3.withPackages (ps: [
           ps.ipython
           ps.pytest
-          ps.python-lsp-server
         ]))
         pyright
         ruff
