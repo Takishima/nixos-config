@@ -1,5 +1,6 @@
 {
   imports = [
+    ./agent-deck.nix
     ./ai-skills.nix
     ./calendar.nix
     ./claude-code.nix
