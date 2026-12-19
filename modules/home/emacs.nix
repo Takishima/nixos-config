@@ -33,6 +33,8 @@ in
 
     tex = lib.mkEnableOption "TeX Live and texlab for AUCTeX, and ltex-ls-plus for grammar checking";
 
+    grammar = lib.mkEnableOption "ltex-ls-plus for grammar checking, without the TeX Live that `tex` brings";
+
     daemon = {
       enable = lib.mkEnableOption "the Emacs daemon as a user service" // {
         default = true;
@@ -55,6 +57,7 @@ in
         tex.enable = cfg.tex;
         debuggers.enable = true;
         fonts.enable = true;
+        extraPackages = lib.optional cfg.grammar pkgs.ltex-ls-plus;
       };
     };
 
