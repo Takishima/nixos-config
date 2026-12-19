@@ -12,7 +12,7 @@ in
 
   options.my.development = {
     core = lib.mkEnableOption "build and debugging tools (clang, cmake, gdb, valgrind, pre-commit)";
-    nix = lib.mkEnableOption "Nix tooling (nixd, nixfmt, statix, nom, nix-tree, devenv, cachix, comma)";
+    nix = lib.mkEnableOption "Nix tooling (nixd, nixfmt, statix, nom, nix-tree, devenv, cachix, comma, iets)";
     languages = lib.mkEnableOption "Python, Go, Rust and Node toolchains with their language servers";
     cloud = lib.mkEnableOption "Kubernetes, OpenTofu and sops";
   };
@@ -78,6 +78,7 @@ in
         nix-prefetch-github
         cachix
         devenv
+        iets
       ];
 
       programs.nix-index.enable = true;
