@@ -1,0 +1,14 @@
+--- a/internal/git/git.go
++++ b/internal/git/git.go
+@@ -563,7 +563,10 @@
+ 	}
+ 	args = append(args, spec.args...)
+ 
+-	if output, err := exec.Command("git", args...).CombinedOutput(); err != nil {
++	cmd := exec.Command("git", args...)
++	// LFS files stay pointers until `git lfs pull`, so a worktree of a large repository is quick to create.
++	cmd.Env = append(os.Environ(), "GIT_LFS_SKIP_SMUDGE=1")
++	if output, err := cmd.CombinedOutput(); err != nil {
+ 		return fmt.Errorf("%s: %s: %w", spec.failMsg, strings.TrimSpace(string(output)), err)
+ 	}
+ 

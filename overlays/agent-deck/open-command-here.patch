@@ -1,0 +1,319 @@
+diff --git i/internal/session/open_command_here.go w/internal/session/open_command_here.go
+new file mode 100644
+index 0000000..911cbe9
+--- /dev/null
++++ w/internal/session/open_command_here.go
+@@ -0,0 +1,16 @@
++package session
++
++import "fmt"
++
++// OpenCommandHere runs script in a tmux split in the session's working directory.
++func (i *Instance) OpenCommandHere(script string) error {
++	ts := i.GetTmuxSession()
++	if ts == nil {
++		return fmt.Errorf("no tmux session for %q", i.Title)
++	}
++	workdir := i.WorktreePath
++	if workdir == "" {
++		workdir = i.ProjectPath
++	}
++	return ts.SplitCommandPane(workdir, script)
++}
+diff --git i/internal/session/userconfig.go w/internal/session/userconfig.go
+index 972d8b9..7e0dcdd 100644
+--- i/internal/session/userconfig.go
++++ w/internal/session/userconfig.go
+@@ -638,6 +638,10 @@ type UISettings struct {
+ 	// Default: "" (auto). For remote sessions, the controller chooses the
+ 	// mode and the shell opens on the remote. Issue #1470.
+ 	ShellSplit string `toml:"shell_split,omitempty"`
++	// SplitCommand and SplitCommandMessage drive the open_command_here hotkey;
++	// see tmux.OpenCommand.
++	SplitCommand        string `toml:"split_command,omitempty"`
++	SplitCommandMessage string `toml:"split_command_message,omitempty"`
+ 	// RemoteLatencyRefreshSecs sets how often the TUI re-measures the
+ 	// round-trip latency to each configured remote (issue #1103). Valid
+ 	// range: 2-300. Default: matches [system_stats].refresh_seconds (5s)
+diff --git i/internal/tmux/open_command_here.go w/internal/tmux/open_command_here.go
+new file mode 100644
+index 0000000..4915efc
+--- /dev/null
++++ w/internal/tmux/open_command_here.go
+@@ -0,0 +1,100 @@
++package tmux
++
++import (
++	"strings"
++	"sync/atomic"
++
++	"al.essio.dev/pkg/shellescape"
++)
++
++// OpenCommand is what the open_command_here hotkey runs: Command, a shell
++// string, in a split of the session's pane. A non-empty Message is queued to
++// the session's agent from inside that pane once the command has had time to
++// start. Key is the agent-deck hotkey, bound in tmux's root table as well when
++// it carries a ctrl or alt modifier.
++type OpenCommand struct {
++	Key, Command, Message string
++}
++
++var openCommand atomic.Pointer[OpenCommand]
++
++// SetOpenCommand records c for every later Session.Start and binds it on the
++// default server now. An empty Command records nothing; a key bound earlier
++// stays bound until the tmux server restarts.
++func SetOpenCommand(c OpenCommand) {
++	if strings.TrimSpace(c.Command) == "" {
++		return
++	}
++	openCommand.Store(&c)
++	if args := c.bindArgs(); args != nil {
++		_ = runBoundedMutation(DefaultSocketName(), args...)
++	}
++}
++
++func (s *Session) bindOpenCommand() {
++	if c := openCommand.Load(); c != nil {
++		if args := c.bindArgs(); args != nil {
++			_ = s.runBoundedMutation(args...)
++		}
++	}
++}
++
++// PaneScript is the shell script the split pane runs. The send names the
++// session through AGENTDECK_INSTANCE_ID, which every agent-deck pane inherits.
++func (c OpenCommand) PaneScript() string {
++	if strings.TrimSpace(c.Message) == "" {
++		return c.Command
++	}
++	return "{ sleep 2; printf '%s\\n' " + shellescape.Quote(c.Message) +
++		" | agent-deck session send --queue --no-tag -q --message-file - \"$AGENTDECK_INSTANCE_ID\"; } >/dev/null 2>&1 & " +
++		c.Command
++}
++
++// SplitCommandPane is SplitShellPane running script in place of $SHELL.
++func (s *Session) SplitCommandPane(workdir, script string) error {
++	args := []string{"split-window", "-h", "-t", s.Name}
++	if workdir != "" {
++		args = append(args, "-c", FormatLiteral(workdir), bashBinary, "-c", cwdAssertCommand(workdir, "{ "+script+"\n}"))
++	} else {
++		args = append(args, bashBinary, "-c", script)
++	}
++	return commandRun(tmuxExec(s.SocketName, args...))
++}
++
++// bindArgs is nil unless Key maps to a modified tmux key: a bare letter in the
++// root table would swallow it from every agent's prompt.
++func (c OpenCommand) bindArgs() []string {
++	key, ok := tmuxRootKey(c.Key)
++	if !ok {
++		return nil
++	}
++	split := "split-window -h -c '#{pane_current_path}' " + shellescape.Quote(bashBinary) + " -c " + shellescape.Quote(c.PaneScript())
++	return []string{"bind-key", "-n", key, "if-shell", "-F", ctrlQDetachIfShellFormat(), split, "send-keys " + key}
++}
++
++// tmuxRootKey turns an agent-deck hotkey such as "alt+h" or "ctrl+g" into
++// tmux key syntax ("M-h", "C-g"), refusing keys without ctrl or alt.
++func tmuxRootKey(hotkey string) (string, bool) {
++	parts := strings.Split(strings.ToLower(strings.TrimSpace(hotkey)), "+")
++	base := parts[len(parts)-1]
++	if len(parts) < 2 || len(base) != 1 {
++		return "", false
++	}
++	var prefix string
++	modified := false
++	for _, m := range parts[:len(parts)-1] {
++		switch m {
++		case "ctrl":
++			prefix += "C-"
++			modified = true
++		case "alt":
++			prefix += "M-"
++			modified = true
++		case "shift":
++			prefix += "S-"
++		default:
++			return "", false
++		}
++	}
++	return prefix + base, modified
++}
+diff --git i/internal/tmux/open_command_here_test.go w/internal/tmux/open_command_here_test.go
+new file mode 100644
+index 0000000..3a11745
+--- /dev/null
++++ w/internal/tmux/open_command_here_test.go
+@@ -0,0 +1,34 @@
++package tmux
++
++import (
++	"strings"
++	"testing"
++)
++
++func TestTmuxRootKey(t *testing.T) {
++	for in, want := range map[string]string{"alt+h": "M-h", "ctrl+g": "C-g", "ctrl+alt+x": "C-M-x"} {
++		if got, ok := tmuxRootKey(in); !ok || got != want {
++			t.Errorf("tmuxRootKey(%q) = %q, %v; want %q", in, got, ok, want)
++		}
++	}
++	for _, in := range []string{"H", "h", "shift+h", "alt+f5", "", "super+h"} {
++		if got, ok := tmuxRootKey(in); ok {
++			t.Errorf("tmuxRootKey(%q) = %q, want refused", in, got)
++		}
++	}
++}
++
++func TestOpenCommandPaneScript(t *testing.T) {
++	if got := (OpenCommand{Command: "hunk diff"}).PaneScript(); got != "hunk diff" {
++		t.Errorf("no message: %q", got)
++	}
++	got := (OpenCommand{Command: "hunk diff", Message: "it's open"}).PaneScript()
++	for _, want := range []string{`session send --queue --no-tag`, `"$AGENTDECK_INSTANCE_ID"`, `'it'"'"'s open'`, "& hunk diff"} {
++		if !strings.Contains(got, want) {
++			t.Errorf("PaneScript missing %q:\n%s", want, got)
++		}
++	}
++	if (OpenCommand{Key: "H", Command: "x"}).bindArgs() != nil {
++		t.Error("bare key must not be bound in the root table")
++	}
++}
+diff --git i/internal/tmux/tmux.go w/internal/tmux/tmux.go
+index f2f5dc7..173a729 100644
+--- i/internal/tmux/tmux.go
++++ w/internal/tmux/tmux.go
+@@ -1430,6 +1430,7 @@ func (s *Session) Start(command string) error {
+ 	// Bounded — see tmuxMutationTimeout. Best-effort already, and it runs on
+ 	// the session-create path where a wedged client would stall the create.
+ 	_ = s.runBoundedMutation(append([]string{"bind-key", "-n", "-T", "root", "C-q"}, ctrlQDetachBindArgs()...)...)
++	s.bindOpenCommand()
+ 
+ 	// Apply user-specified tmux option overrides from config (after defaults).
+ 	// These are batched into a single call when multiple overrides are present.
+diff --git i/internal/ui/home.go w/internal/ui/home.go
+index f932947..4f80f1a 100644
+--- i/internal/ui/home.go
++++ w/internal/ui/home.go
+@@ -5980,6 +5980,9 @@ func (h *Home) handleMainKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+ 		h.collapseOrNavUp()
+ 		return h, nil
+ 
++	case h.actionKey(hotkeyOpenCommandHere):
++		return h, h.openCommandHereAtCursor()
++
+ 	case "shift+enter":
+ 		// Open the focused session in a new native terminal tab (or
+ 		// window, per [ui] iterm_open_as), leaving agent-deck running
+diff --git i/internal/ui/home_new.go w/internal/ui/home_new.go
+index c2da54a..c65d952 100644
+--- i/internal/ui/home_new.go
++++ w/internal/ui/home_new.go
+@@ -380,6 +380,7 @@ func NewHomeWithProfileAndMode(profile string, headless bool) *Home {
+ 	// Bind mouse click on status-right to detach (click the "ctrl+q/click detach" hint)
+ 	// This is unconditional — the status-right always shows the detach hint
+ 	_ = tmux.BindMouseStatusRightDetach()
++	installOpenCommandBinding()
+ 
+ 	h.liveSet = newPipeLiveSet(livePipeLRUCapacity)
+ 
+diff --git i/internal/ui/hotkeys.go w/internal/ui/hotkeys.go
+index 299ba48..cb2a48e 100644
+--- i/internal/ui/hotkeys.go
++++ w/internal/ui/hotkeys.go
+@@ -48,6 +48,7 @@ const (
+ 	hotkeySendOutput       = "send_output"
+ 	hotkeyExecShell        = "exec_shell"
+ 	hotkeyOpenShellHere    = "open_shell_here"
++	hotkeyOpenCommandHere  = "open_command_here"
+ 	hotkeyEditNotes        = "edit_notes"
+ 	hotkeyEditPaths        = "edit_paths"
+ 	hotkeyEditSession      = "edit_session"
+@@ -178,6 +179,7 @@ var hotkeyActionOrder = []string{
+ 	hotkeySessionRef,
+ 	hotkeyExecShell,
+ 	hotkeyOpenShellHere,
++	hotkeyOpenCommandHere,
+ 	hotkeyEditNotes,
+ 	hotkeyEditPaths,
+ 	hotkeyEditSession,
+@@ -242,6 +244,7 @@ var defaultHotkeyBindings = map[string]string{
+ 	hotkeySessionRef:       "alt+l",
+ 	hotkeyExecShell:        "E",
+ 	hotkeyOpenShellHere:    "H",
++	hotkeyOpenCommandHere:  "alt+h",
+ 	hotkeyEditNotes:        "e",
+ 	hotkeyEditPaths:        "p",
+ 	hotkeyEditSession:      "P",
+diff --git i/internal/ui/open_command_here.go w/internal/ui/open_command_here.go
+new file mode 100644
+index 0000000..b67a81d
+--- /dev/null
++++ w/internal/ui/open_command_here.go
+@@ -0,0 +1,46 @@
++package ui
++
++import (
++	"fmt"
++	"strings"
++
++	tea "github.com/charmbracelet/bubbletea"
++
++	"github.com/asheshgoplani/agent-deck/internal/session"
++	"github.com/asheshgoplani/agent-deck/internal/tmux"
++)
++
++func openCommandFromConfig() tmux.OpenCommand {
++	c := tmux.OpenCommand{Key: resolveHotkeys(session.GetHotkeyOverrides())[hotkeyOpenCommandHere]}
++	if cfg, _ := session.LoadUserConfig(); cfg != nil {
++		c.Command = strings.TrimSpace(cfg.UI.SplitCommand)
++		c.Message = strings.TrimSpace(cfg.UI.SplitCommandMessage)
++	}
++	return c
++}
++
++// installOpenCommandBinding lets the open_command_here key work from inside an
++// attached session too, through a tmux root binding.
++func installOpenCommandBinding() {
++	tmux.SetOpenCommand(openCommandFromConfig())
++}
++
++func (h *Home) openCommandHereAtCursor() tea.Cmd {
++	if h.cursor >= len(h.flatItems) {
++		return nil
++	}
++	item := h.flatItems[h.cursor]
++	if item.Type != session.ItemTypeSession || item.Session == nil {
++		return nil
++	}
++	c := openCommandFromConfig()
++	if c.Command == "" {
++		h.setError(fmt.Errorf("open command here: set [ui] split_command in config.toml"))
++		return nil
++	}
++	if err := item.Session.OpenCommandHere(c.PaneScript()); err != nil {
++		h.setError(fmt.Errorf("open command here: %w", err))
++		return nil
++	}
++	return h.attachSession(item.Session)
++}
+diff --git i/internal/ui/open_command_here_test.go w/internal/ui/open_command_here_test.go
+new file mode 100644
+index 0000000..187f5aa
+--- /dev/null
++++ w/internal/ui/open_command_here_test.go
+@@ -0,0 +1,12 @@
++package ui
++
++import "testing"
++
++func TestOpenCommandHereHotkey(t *testing.T) {
++	if got := resolveHotkeys(nil)[hotkeyOpenCommandHere]; got != "alt+h" {
++		t.Errorf("default open_command_here binding = %q, want \"alt+h\"", got)
++	}
++	if got := resolveHotkeys(map[string]string{"open_command_here": "ctrl+g"})[hotkeyOpenCommandHere]; got != "ctrl+g" {
++		t.Errorf("overridden open_command_here binding = %q, want \"ctrl+g\"", got)
++	}
++}
