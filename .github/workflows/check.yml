@@ -77,7 +77,7 @@ jobs:
           BASE: github:${{ github.repository }}/${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            exec nix flake check -L
+            exec .github/scripts/retry-lost-builder.sh nix flake check -L
           fi
           set -o pipefail
           system=$(nix config show system)
@@ -89,7 +89,9 @@ jobs:
           base=$(drvs "$BASE" || true)
           changed=$(comm -23 <(echo "$head") <(echo "$base") | sed "s/ .*//; s/^/.#checks.$system./")
           echo "Changed checks:" $changed
-          if [ -n "$changed" ]; then nix build -L --no-link $changed; fi
+          if [ -n "$changed" ]; then
+            .github/scripts/retry-lost-builder.sh nix build -L --no-link $changed
+          fi
 
       - name: Push to Cachix
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
